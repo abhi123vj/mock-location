@@ -23,6 +23,15 @@ const LIGHT = {
 // English, then any name in Latin letters: MapLibre can't shape Malayalam and similar scripts correctly.
 const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name:latin'], ['get', 'name']];
 const byZoom = (...stops) => ['interpolate', ['exponential', 1.4], ['zoom'], ...stops];
+// Points of interest worth a colour of their own. The data has them from zoom 12 to 14.
+const POI = {
+  culture: ['attraction', 'museum', 'place_of_worship', 'castle', 'monument', 'stadium', 'theatre', 'art_gallery', 'zoo', 'library', 'college', 'town_hall'],
+  parks: ['park', 'garden', 'theme_park', 'golf', 'campsite'], // also business parks that are mapped as parks
+  health: ['hospital'],
+  stations: ['railway', 'ferry_terminal', 'harbor'],
+};
+// Street furniture, which would crowd out places people look for.
+const POI_NEVER = ['gate', 'lift_gate', 'toll_booth', 'cycle_barrier', 'bollard', 'toilets', 'parking', 'bicycle_parking', 'motorcycle_parking', 'waste_basket', 'recycling', 'drinking_water', 'atm', 'bus'];
 const isClass = (...names) => ['in', ['get', 'class'], ['literal', names]];
 
 const vectorStyle = (url, c) => {
@@ -39,8 +48,8 @@ const vectorStyle = (url, c) => {
   });
   const ranked = { 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99] };
   const bold = { 'text-font': ['Noto Sans Bold'] };
-  const poi = (id, color, classes, minzoom, maxRank) => text(id, 'poi', color, 11, {
-    minzoom, filter: ['all', isClass(...classes), ['has', 'name'], ['<=', ['coalesce', ['get', 'rank'], 1], maxRank]],
+  const poi = (id, color, wanted, minzoom, maxRank) => text(id, 'poi', color, 11, {
+    minzoom, filter: ['all', wanted, ['has', 'name'], ['<=', ['coalesce', ['get', 'rank'], 1], maxRank]],
     layout: { ...ranked, 'text-field': ['format', '•\n', { 'font-scale': 1.5 }, NAME, {}], 'text-anchor': 'top', 'text-offset': [0, -0.8], 'text-line-height': 1.05 },
   });
   return {
@@ -65,9 +74,12 @@ const vectorStyle = (url, c) => {
 
       // Names. Later ones win when there isn't room for all.
       text('road-names', 'transportation_name', c.faint, 11, { minzoom: 13, filter: ['!', isClass('path', 'service')], layout: { 'symbol-placement': 'line' } }),
-      poi('culture', c.culture, ['attraction', 'museum', 'place_of_worship', 'castle', 'monument', 'stadium', 'theatre', 'art_gallery', 'zoo', 'library', 'college', 'town_hall'], 14, 12),
-      poi('health', c.health, ['hospital'], 13, 6),
-      poi('stations', c.transit, ['railway', 'ferry_terminal', 'harbor'], 12, 6),
+      // Shops, offices, schools, hotels and so on: only up close, and only where there is room.
+      poi('other-places', c.soft, ['!', isClass(...Object.values(POI).flat(), ...POI_NEVER)], 15.5, 99),
+      poi('culture', c.culture, isClass(...POI.culture), 14, 12),
+      poi('park-places', c.onGreen, isClass(...POI.parks), 14, 12),
+      poi('health', c.health, isClass(...POI.health), 13, 6),
+      poi('stations', c.transit, isClass(...POI.stations), 12, 6),
       text('hills', 'mountain_peak', c.onGreen, 11, { minzoom: 9, filter: ['all', ['has', 'name'], ['<=', ['get', 'rank'], 2]], layout: { 'text-field': ['concat', '▲ ', NAME] } }),
       text('park-names', 'park', c.onGreen, 11, { minzoom: 7, filter: isClass('national_park', 'wildlife_refuge', 'nature_reserve'), layout: ranked }),
       text('road-numbers', 'transportation_name', c.faint, 10, { minzoom: 8, filter: ['all', isClass('motorway', 'trunk'), ['has', 'ref']], layout: { 'text-field': ['get', 'ref'], 'symbol-placement': 'line', 'symbol-spacing': 300, 'text-rotation-alignment': 'viewport' } }),
