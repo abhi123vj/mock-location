@@ -1,0 +1,30 @@
+# Pushing a tag such as v1.2.0 tests that version and publishes it as a GitHub release.
+# It does not upload to the Chrome Web Store.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Get the package that was checked
+        uses: actions/download-artifact@v8
+        with: { name: store-package, path: dist }
+      - name: Publish, if the tag matches the version in the manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          zip="dist/mock-location-${TAG#v}.zip"
+          test -f "$zip" || { echo "::error::Tag $TAG doesn't match the version in extension/manifest.json ($(ls dist))"; exit 1; }
+          gh release create "$TAG" "$zip" --verify-tag --title "Mock Location ${TAG#v}" --generate-notes

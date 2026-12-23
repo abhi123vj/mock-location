@@ -1,0 +1,32 @@
+# Tests every change with the real extension in Chromium, and builds the store package.
+name: CI
+on:
+  push:
+    branches: [main, new-logo]
+  pull_request:
+  workflow_call: # release.yml runs the same checks
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3] # test files are shared out between these, so new ones are always included
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - run: node --test --test-concurrency=2 --test-shard=${{ matrix.shard }}/3 tests/*.test.mjs
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: store-package, path: dist/*.zip, if-no-files-found: error }

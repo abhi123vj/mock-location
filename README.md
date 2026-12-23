@@ -171,6 +171,8 @@ npm test                                 # about 30 seconds
 
 The tests load the real extension in Chromium. They use a local server and don't contact the map or search services. Set `CHROMIUM_PATH` to test another browser. `npm run screenshots` updates the pictures in `docs/`.
 
+GitHub runs the tests for every pull request and every push to `main` or `new-logo` (`.github/workflows/ci.yml`).
+
 ### Logo
 
 The logo is `design/icon.svg`. `design/icon-small.svg` is a bolder version for 16 and 32 pixels. After changing either, run `npm run icons` to redraw `extension/icons/`. It uses the same Chromium as the tests.
@@ -179,8 +181,8 @@ The logo is `design/icon.svg`. `design/icon-small.svg` is a bolder version for 1
 
 1. Settle the map and search services, as described above.
 2. Check that the [test page](https://abhi123vj.github.io/mock-location/) opens. `.github/workflows/pages.yml` publishes it once **Settings > Pages > Source** is set to **GitHub Actions**.
-3. Raise `version` in `extension/manifest.json`, and run `npm test`.
-4. Run `./build.sh` (needs `zip`). It writes `dist/mock-location-<version>.zip`.
+3. Raise `version` in `extension/manifest.json`, and push it.
+4. Push a tag with the same number, such as `v1.2.0`. `.github/workflows/release.yml` runs the tests, then publishes a GitHub release with `mock-location-<version>.zip`. To build the zip yourself, run `./build.sh` (needs `zip`).
 5. Upload the zip in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole). The texts are in [STORE.md](STORE.md), and the store also asks for [PRIVACY.md](PRIVACY.md) as a web page.
 
 ## Credits
