@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock Location settings</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <h1>Mock Location settings</h1>
+  <p id="message" role="status"></p>
+
+  <h2>Sites</h2>
+  <p>These apply while mocking is on. Turning it off in the popup turns off everything here too.</p>
+  <label>Sites without a rule get
+    <select id="default-mode">
+      <option value="mock">the chosen place</option>
+      <option value="real">my real location, if I allow it</option>
+      <option value="block">no location</option>
+    </select>
+  </label>
+  <ul id="sites" class="list"></ul>
+  <form id="add-site">
+    <input id="site" placeholder="example.com" aria-label="Site" required>
+    <select id="site-mode" aria-label="What this site gets">
+      <option value="mock">Always the place chosen now</option>
+      <option value="real">Real location</option>
+      <option value="block">No location</option>
+    </select>
+    <button class="primary">Add rule</button>
+  </form>
+  <p>A rule for example.com also covers its subdomains, and frames inside its pages.</p>
+
+  <h2>Saved places</h2>
+  <ul id="saved" class="list"></ul>
+  <p>Save a place from the popup.</p>
+
+  <h2>History</h2>
+  <p>Recent places and searches are kept on this device only.</p>
+  <button id="clear">Clear recent places and searches</button>
+
+  <h2>Map and search services</h2>
+  <p>The map comes from <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>. Search uses OpenStreetMap’s free server, which has limited capacity (<a href="https://operations.osmfoundation.org/policies/nominatim/" target="_blank" rel="noopener">policy</a>). You can use another provider here. Leave a field empty for the default.</p>
+  <form id="servers" class="stack">
+    <label>Map images (an address with {z}, {x} and {y})<input id="tiles" type="url"></label>
+    <label>Search (Nominatim-compatible)<input id="search" type="url"></label>
+    <button class="primary">Save services</button>
+  </form>
+  <script src="settings.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

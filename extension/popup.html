@@ -3,28 +3,87 @@
 <head>
 <meta charset="utf-8">
 <title>Mock Location</title>
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+  <!-- Icon shapes from Lucide, see vendor/LICENSE-lucide -->
+  <svg hidden>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></symbol>
+    <symbol id="i-on" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M21 3l-7 7M3 21l7-7M9 21H3v-6"/></symbol>
+    <symbol id="i-shrink" viewBox="0 0 24 24"><path d="m14 10 7-7M20 10h-6V4M3 21l7-7M4 14h6v6"/></symbol>
+  </svg>
+
   <header>
+    <img src="icons/32.png" alt="">
     <h1>Mock Location</h1>
-    <label class="switch"><input type="checkbox" id="enabled"><span id="state">Off</span></label>
+    <label class="switch"><span id="state" aria-hidden="true">Off</span><input type="checkbox" role="switch" id="enabled" aria-label="Mock my location"></label>
   </header>
-  <form id="search">
-    <input id="query" placeholder="Search a place or paste lat, lng" aria-label="Search a place or paste coordinates" autocomplete="off">
-    <button>Search</button>
+  <div id="tab" role="status">
+    <svg class="icon" aria-hidden="true"><use id="tab-icon" href="#i-off"/></svg>
+    <span id="tab-text"></span>
+    <button id="reload" type="button" hidden>Reload tab</button>
+  </div>
+
+  <form id="search" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <span class="spinner"></span>
+    <input id="query" list="searched" placeholder="Search a place or paste coordinates" aria-label="Search a place or paste coordinates" autocomplete="off" spellcheck="false" autofocus>
+    <datalist id="searched"></datalist>
+    <div id="query-buttons">
+      <button id="clear" type="button" class="icon-button" aria-label="Clear search" title="Clear"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <button id="go" class="icon-button" aria-label="Search" title="Search"><svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></button>
+    </div>
   </form>
-  <ul id="results"></ul>
-  <div id="map"></div>
-  <form id="coords">
-    <label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" required></label>
-    <label>Longitude<input id="lng" type="number" step="any" min="-180" max="180" required></label>
-    <label>Accuracy (m)<input id="accuracy" type="number" step="any" min="1" required></label>
-    <button>Set</button>
+
+  <div id="map-area">
+    <div id="map" role="region" aria-label="Map. Click to choose a place, or drag the pin."></div>
+    <span id="map-loading">Loading map…</span>
+    <button id="resize" type="button" class="icon-button"><svg class="icon" aria-hidden="true"><use id="resize-icon" href="#i-expand"/></svg></button>
+    <div id="over">
+      <ul id="results" aria-label="Search results"></ul>
+      <p id="message" role="status"></p>
+    </div>
+  </div>
+
+  <div id="chosen">
+    <div><strong id="place" class="title"></strong><span id="region" class="detail"></span></div>
+    <button id="save" type="button" class="icon-button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></button>
+    <select id="places" aria-label="Saved and recent places"></select>
+  </div>
+  <form id="name-form" hidden>
+    <input id="name" aria-label="Name for this place" placeholder="Name this place" maxlength="80" required>
+    <button id="save-name" class="primary">Save</button>
+    <button id="remove" type="button" class="plain">Remove</button>
+    <button id="cancel-name" type="button" class="icon-button" aria-label="Cancel" title="Cancel"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg></button>
   </form>
-  <p id="status" role="status"></p>
-  <script src="vendor/leaflet.js"></script>
+
+  <form id="coords" novalidate>
+    <label class="field"><span>Latitude</span><input id="lat" type="number" step="any" min="-90" max="90" required aria-describedby="coords-error"></label>
+    <label class="field"><span>Longitude</span><input id="lng" type="number" step="any" min="-180" max="180" required aria-describedby="coords-error"></label>
+    <label class="field"><span>Accuracy</span><input id="accuracy" type="number" step="any" min="1" max="1000000" required aria-label="Accuracy in meters" aria-describedby="coords-error"><span class="unit" aria-hidden="true">m</span></label>
+    <button id="set">Set location</button>
+    <p id="coords-error" role="alert"></p>
+  </form>
+
+  <div id="site-area">
+    <label id="site-label" for="site-mode"><span id="site" class="title"></span><span id="site-rule" class="detail"></span></label>
+    <select id="site-mode">
+      <option value="">Same as other sites</option>
+      <option value="mock">Always this place</option>
+      <option value="real">Real location</option>
+      <option value="block">No location</option>
+    </select>
+  </div>
+  <button id="settings" type="button" class="plain">Site rules and settings</button>
+  <script src="settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

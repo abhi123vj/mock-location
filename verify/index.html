@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What location does this site get?</title>
+<style>
+:root { color-scheme: light dark; --line: light-dark(#d0d4d9, #474a50); --muted: light-dark(#5f6368, #a8adb5); }
+body { max-width: 720px; margin: 0 auto; padding: 28px 18px; font: 15px/1.5 system-ui, sans-serif; background: light-dark(#fff, #202124); color: light-dark(#202124, #e8eaed); }
+h1 { font-size: 24px; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 28px 0 6px; }
+p { margin: 6px 0; }
+button { padding: 9px 16px; font: inherit; font-weight: 600; border: 0; border-radius: 6px; background: #188038; color: #fff; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+th { width: 44%; font-weight: 500; color: var(--muted); }
+#verdict { margin: 14px 0; padding: 10px 12px; border-left: 4px solid var(--line); background: light-dark(#f1f3f4, #303134); font-weight: 600; }
+#verdict.same { border-color: #188038; } #verdict.differ { border-color: #d93025; }
+</style>
+</head>
+<body>
+<h1>What location does this site get?</h1>
+<p>This page asks for your location in every way it knows and shows the answers. Nothing leaves your browser.</p>
+<p><button id="run">Check my location</button></p>
+<p id="verdict" role="status">Not checked yet.</p>
+<table id="main"></table>
+<h2>Inside frames</h2>
+<p>Location tools often miss these. Every row should match the first answer.</p>
+<table id="frames"></table>
+<h2>Other signals</h2>
+<p>A location extension doesn’t change these. A site can compare them with your location.</p>
+<table id="signals"></table>
+<h2>What this page can’t tell you</h2>
+<ul>
+<li>Whether the coordinates are your real ones. Compare them with the place shown in the Mock Location popup.</li>
+<li>Where your IP address puts you. Every site sees your IP address, and only a VPN or proxy changes it.</li>
+<li>What other sites get, if you use site rules.</li>
+</ul>
+<script>
+const $ = (id) => document.getElementById(id);
+const rows = {};
+const put = (table, key, name, value) => {
+  if (!rows[key]) {
+    const tr = $(table).insertRow();
+    tr.append(document.createElement('th'));
+    tr.insertCell();
+    rows[key] = tr;
+  }
+  rows[key].cells[0].textContent = name;
+  rows[key].cells[1].textContent = value;
+  rows[key].cells[1].id = key;
+};
+const REASONS = { 1: 'refused (PERMISSION_DENIED)', 2: 'unavailable (POSITION_UNAVAILABLE)', 3: 'timed out (TIMEOUT)' };
+const describe = (r) => (r.coords ? `${r.coords.latitude}, ${r.coords.longitude}` : r.why);
+const answer = (start) => new Promise((resolve) => {
+  setTimeout(() => resolve({ why: 'no answer after 10 seconds' }), 10000);
+  try { start(resolve, (e) => resolve({ why: REASONS[e.code] || e.message })); } catch (e) { resolve({ why: `error: ${e.message}` }); }
+});
+const current = (win) => answer((ok, no) => win.navigator.geolocation.getCurrentPosition(ok, no));
+
+const permission = async () => {
+  try {
+    const status = await navigator.permissions.query({ name: 'geolocation' });
+    const show = () => put('main', 'permission', 'Permission', { granted: 'allowed', denied: 'blocked', prompt: 'the browser will ask' }[status.state]);
+    status.onchange = show;
+    show();
+  } catch { put('main', 'permission', 'Permission', 'unknown'); }
+};
+const replaced = () => ['getCurrentPosition', 'watchPosition']
+  .some((n) => !Function.prototype.toString.call(Geolocation.prototype[n]).includes('[native code]'));
+
+const signals = () => {
+  put('signals', 'timezone', 'Time zone', Intl.DateTimeFormat().resolvedOptions().timeZone);
+  put('signals', 'clock', 'Local time', new Date().toString());
+  put('signals', 'language', 'Languages', navigator.languages.join(', '));
+};
+const frame = (props) => new Promise((resolve) => {
+  const f = Object.assign(document.createElement('iframe'), { hidden: true, onload: () => resolve(f) });
+  for (const [k, v] of Object.entries(props)) f.setAttribute(k, v);
+  document.body.append(f);
+});
+
+$('run').onclick = async () => {
+  $('run').disabled = true;
+  $('verdict').className = '';
+  $('verdict').textContent = 'Checking… Answer the browser’s question if it asks.';
+  const first = await current(window);
+  put('main', 'current', 'getCurrentPosition', describe(first));
+  let id;
+  const watched = await answer((ok, no) => { id = navigator.geolocation.watchPosition(ok, no); });
+  navigator.geolocation.clearWatch(id);
+  put('main', 'watched', 'watchPosition', describe(watched));
+  put('main', 'accuracy', 'Accuracy', first.coords ? `${first.coords.accuracy} m` : 'none');
+  await permission();
+  put('main', 'replaced', 'Location functions replaced by an extension', replaced() ? 'yes' : 'no');
+
+  const all = [first, watched];
+  if (first.coords) {
+    const now = document.createElement('iframe');
+    now.hidden = true;
+    document.body.append(now);
+    const checks = [
+      ['frame-new', 'New empty frame, asked at once', Promise.resolve(now)],
+      ['frame-srcdoc', 'Frame with inline content', frame({ srcdoc: '<p>x' })],
+      ['frame-same', 'Frame from this site', frame({ src: location.href.split('#')[0] })],
+      ['frame-sandbox', 'Sandboxed frame without scripts', frame({ sandbox: 'allow-same-origin', srcdoc: '<p>x' })],
+    ];
+    for (const [key, name, made] of checks) {
+      const f = await made;
+      const r = await current(f.contentWindow);
+      f.remove();
+      all.push(r);
+      put('frames', key, name, describe(r));
+    }
+  }
+  const answers = new Set(all.filter((r) => r.coords).map(describe));
+  const verdict = answers.size > 1 ? ['differ', 'The answers differ. Some of them may be your real location.']
+    : answers.size === 0 ? ['', 'This site gets no location.']
+      : ['same', `This site gets ${[...answers][0]} everywhere it asked.`];
+  [$('verdict').className, $('verdict').textContent] = verdict;
+  signals();
+  $('run').disabled = false;
+};
+if (!window.isSecureContext) {
+  $('verdict').textContent = 'Open this page over HTTPS or on localhost. Browsers give no location to other pages.';
+  $('run').disabled = true;
+} else { permission(); signals(); }
+</script>
+</body>
+</html>
