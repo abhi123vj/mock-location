@@ -67,3 +67,7 @@ A content script cannot change the page's own `navigator.geolocation`, and a scr
 ## Credits
 
 Map data and search © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Maps drawn with [Leaflet](https://leafletjs.com), under the license in `extension/vendor/LICENSE`.
+
+## License
+
+[MIT](LICENSE). Leaflet, in `extension/vendor/`, has its own BSD 2-Clause license.
