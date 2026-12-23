@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Mock Location",
+  "version": "1.0.0",
+  "description": "Choose the location that websites see.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0/1JNPiCm9HgkHqOBhWYeW2ME3bYT/5n7ABaVAxM0wJcldUtqUCgY/JIM+jdkM9AxxNUiLYttPGQt0fW/a5B57yWvD7mYx1My2M/gnnE049e81vyU9+fLEaEWgQu7Wj5k2gN+dOH52Sww8POzgI5lyFqYIlgNRCLWHqAh/MgvzFuE1cuLJwugMWhp2eAKSp9OCDh6om23GMHNYKUCVUaG4RpRGlFbsz9NrlK5XBblwmthcEQVr7qcSOE2Fp/QIPd0s9CsSvHqoRamPGPPAy4ryTplL9ZtA+n0QCxqToMURgOchI1ww4gj3eY3KL3BOoVSmWE/jL4i0rHEDj7xgG7qQIDAQAB",
+  "minimum_chrome_version": "119",
+  "permissions": ["storage"],
+  "host_permissions": ["https://nominatim.openstreetmap.org/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "Mock Location" },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+L" } }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "exclude_matches": ["https://accounts.google.com/*", "https://accounts.youtube.com/*"],
+      "js": ["page.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["<all_urls>"],
+      "exclude_matches": ["https://accounts.google.com/*", "https://accounts.youtube.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}

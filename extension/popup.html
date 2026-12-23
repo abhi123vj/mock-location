@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock Location</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Mock Location</h1>
+    <label class="switch"><input type="checkbox" id="enabled"><span id="state">Off</span></label>
+  </header>
+  <form id="search">
+    <input id="query" placeholder="Search a place or paste lat, lng" aria-label="Search a place or paste coordinates" autocomplete="off">
+    <button>Search</button>
+  </form>
+  <ul id="results"></ul>
+  <div id="map"></div>
+  <form id="coords">
+    <label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" required></label>
+    <label>Longitude<input id="lng" type="number" step="any" min="-180" max="180" required></label>
+    <label>Accuracy (m)<input id="accuracy" type="number" step="any" min="1" required></label>
+    <button>Set</button>
+  </form>
+  <p id="status" role="status"></p>
+  <script src="vendor/leaflet.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
