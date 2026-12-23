@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- The logo. Run "npm run icons" after changing it. -->
+  <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="960">
+    <path fill="#fff" d="M0 0H1080V960H0Z"/>
+    <circle cx="535" cy="347" r="138"/>
+    <path fill="none" stroke="#000" stroke-width="124" d="M841 193A512 174 -29 1 1 220 495"/>
+    <circle cx="632" cy="634" r="107"/>
+  </mask>
+  <rect width="128" height="128" rx="28" fill="#202124"/>
+  <g transform="translate(64 64) scale(0.104) translate(-540 -482)">
+    <path fill="#22c55e" mask="url(#gap)" d="M535 930L277 497A301 301 0 1 1 793 497Z"/>
+    <path fill="none" stroke="#fff" stroke-width="50" d="M841 193A512 174 -29 1 1 220 495"/>
+    <circle cx="632" cy="634" r="70" fill="#fff"/>
+  </g>
+</svg>
