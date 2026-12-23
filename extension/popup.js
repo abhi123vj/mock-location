@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const { DEFAULT_PLACE, SERVERS, validPlace, validAccuracy, siteKey, ruleFor, parseCoords, label } = MockLoc;
+const { DEFAULT_PLACE, SERVERS, VERIFY_URL, resolve, validPlace, validAccuracy, siteKey, ruleFor, parseCoords, label } = MockLoc;
 const store = chrome.storage.local;
 const RECENT_MAX = 8;
 const SEARCHES_MAX = 10;
@@ -14,6 +14,33 @@ let servers = SERVERS;
 let defaultMode = 'mock';
 let tab = null; // the active tab
 let page = null; // what its content script reports, or null when it isn't running there
+
+// A site with its own place has two that matter: its own, and the one for other sites.
+// Everything in the popup shows and changes one of them.
+let scope = 'site';
+const ownRule = () => { const rule = ruleFor(sites, page?.host); return rule?.mode === 'mock' ? rule : null; };
+const target = () => (scope === 'site' ? ownRule() : null);
+const shown = () => {
+  const rule = target();
+  if (!rule) return config;
+  // Like a damaged main place: it can't be drawn, and the site gets nothing until another is chosen.
+  if (!validPlace(rule)) return DEFAULT_PLACE;
+  return { name: '', ...rule, accuracy: validAccuracy(rule.accuracy) ? rule.accuracy : DEFAULT_PLACE.accuracy };
+};
+// Changes the shown place, and returns what to store.
+const change = (values) => {
+  const rule = target();
+  if (!rule) { config = { ...config, ...values }; return { config }; }
+  sites = { ...sites, [rule.key]: { ...sites[rule.key], ...values } };
+  return { sites };
+};
+// Runs something that can change which place is shown, and moves the map if it did.
+const reshow = (act) => {
+  const { lat, lng } = shown();
+  act();
+  const now = shown();
+  if (now.lat !== lat || now.lng !== lng) map?.view(now);
+};
 
 // kind: '' (stays), 'error' (stays), or 'ok' (goes away by itself)
 let said = 0;
@@ -73,8 +100,8 @@ const describe = (p) => {
   return [title || p.name, region || at];
 };
 const savedHere = () => {
-  const here = saved.filter((s) => s.lat === config.lat && s.lng === config.lng);
-  return here.find((s) => s.name === config.name) || here[0];
+  const here = saved.filter((s) => s.lat === shown().lat && s.lng === shown().lng);
+  return here.find((s) => s.name === shown().name) || here[0];
 };
 
 const options = (group, places) => {
@@ -84,18 +111,19 @@ const options = (group, places) => {
   return places.length ? [el] : [];
 };
 const render = () => {
+  const here = shown();
   $('enabled').checked = config.enabled;
   $('state').textContent = config.enabled ? 'On' : 'Off';
   document.body.classList.toggle('active', config.enabled);
-  $('lat').value = config.lat;
-  $('lng').value = config.lng;
-  $('accuracy').value = config.accuracy;
+  $('lat').value = here.lat;
+  $('lng').value = here.lng;
+  $('accuracy').value = here.accuracy;
   showFieldState();
-  const [title, region] = describe(config);
+  const [title, region] = describe(here);
   $('place').textContent = title;
   $('region').textContent = region;
-  $('chosen').firstElementChild.title = label(config);
-  map?.set(config);
+  $('chosen').firstElementChild.title = label(here);
+  map?.set(here);
   const star = savedHere() ? 'Saved. Remove it, or save it under another name' : 'Save this place';
   $('save').title = star;
   $('save').setAttribute('aria-label', star);
@@ -117,6 +145,13 @@ const renderTab = () => {
   $('tab').className = kind;
   $('tab-icon').setAttribute('href', `#i-${kind}`);
   $('reload').hidden = !config.enabled || !!page || !tab;
+
+  const own = ownRule();
+  $('scope').hidden = !own;
+  if (own) {
+    $('scope-site').textContent = $('scope-site').title = own.key;
+    document.querySelector(`#scope [value=${scope}]`).checked = true;
+  }
 
   const key = siteKey(page?.host);
   $('site-area').hidden = !key;
@@ -147,18 +182,27 @@ const write = async (changes, done = '') => {
   renderTab();
 };
 
+// Who gets the place just chosen. The current site may not be among them.
+const placed = (wasOff) => {
+  const rule = target();
+  const set = rule ? `Location set for ${rule.key}.` : ownRule() ? 'Location set for other sites.' : 'Location set.';
+  if (wasOff) return `Mocking is on. ${set}`;
+  if (!page || (!rule && ownRule())) return set;
+  const { mode } = resolve({ config, sites, defaultMode }, page.host);
+  return mode === 'mock' ? `${set} Reload the page if it already placed you.` : `${set} ${page.host || 'This page'} still gets ${GETS[mode]}.`;
+};
 // Choosing a place turns mocking on.
-const place = (lat, lng, { name = '', accuracy = config.accuracy } = {}) => {
+const place = (lat, lng, { name = '', accuracy = shown().accuracy } = {}) => {
   const chosen = { lat: +lat.toFixed(6), lng: +lng.toFixed(6), accuracy, name };
   if (!validPlace(chosen) || !validAccuracy(accuracy)) { say('That isn’t a valid place.', 'error'); return Promise.resolve(); }
-  const done = !config.enabled ? 'Mocking is on. Location set.'
-    : page ? 'Location set. Reload the page if it already placed you.' : 'Location set.';
-  config = { ...config, ...chosen, enabled: true };
+  const wasOff = !config.enabled;
+  const changes = change(chosen);
+  config = { ...config, enabled: true };
   recent = [chosen, ...recent.filter((r) => r.lat !== chosen.lat || r.lng !== chosen.lng)].slice(0, RECENT_MAX);
   $('results').replaceChildren();
   closeName();
   say('');
-  return write({ config, recent }, done);
+  return write({ ...changes, config, recent }, placed(wasOff));
 };
 // Without a zoom, the map keeps the one it has.
 const go = (p, zoom) => {
@@ -176,7 +220,7 @@ const FIELDS = {
 };
 const showFieldState = () => {
   const names = Object.keys(FIELDS);
-  $('set').classList.toggle('primary', names.some((f) => $(f).value !== String(config[f])));
+  $('set').classList.toggle('primary', names.some((f) => $(f).value !== String(shown()[f])));
   for (const f of names) if ($(f).validity.valid) $(f).removeAttribute('aria-invalid');
   if (!names.some((f) => $(f).hasAttribute('aria-invalid'))) $('coords-error').textContent = '';
 };
@@ -202,7 +246,7 @@ $('coords').onsubmit = (e) => {
   }
   const p = { lat: +$('lat').value, lng: +$('lng').value, accuracy: +$('accuracy').value };
   // Only the accuracy changed: it is still the same, named place.
-  if (p.lat === config.lat && p.lng === config.lng) p.name = config.name;
+  if (p.lat === shown().lat && p.lng === shown().lng) p.name = shown().name;
   go(p);
 };
 
@@ -217,7 +261,7 @@ $('save').onclick = () => {
   $('chosen').hidden = true;
   $('name-form').hidden = false;
   $('remove').hidden = !savedHere();
-  $('name').value = savedHere()?.name || config.name || '';
+  $('name').value = savedHere()?.name || shown().name || '';
   $('name').select();
 };
 $('cancel-name').onclick = () => { closeName(); $('save').focus(); };
@@ -233,27 +277,38 @@ $('name-form').onsubmit = async (e) => {
   e.preventDefault();
   const name = $('name').value.trim();
   if (!name) return;
-  const { lat, lng, accuracy } = config;
+  const { lat, lng, accuracy } = shown();
   saved = [...saved.filter((s) => s.name !== name), { name, lat, lng, accuracy }];
-  config = { ...config, name };
+  const changes = change({ name });
   closeName();
   $('save').focus();
   say('');
-  await write({ saved, config }, `Saved “${name}”.`);
+  await write({ saved, ...changes }, `Saved “${name}”.`);
 };
 
 // This site
 $('site-mode').onchange = async (e) => {
   const key = $('site').textContent;
-  const { lat, lng, accuracy, name } = config;
-  sites = { ...sites };
-  if (!e.target.value) delete sites[key];
-  else sites[key] = e.target.value === 'mock' ? { mode: 'mock', lat, lng, accuracy, name } : { mode: e.target.value };
+  const { lat, lng, accuracy, name } = shown();
+  closeName();
+  reshow(() => {
+    sites = { ...sites };
+    if (!e.target.value) delete sites[key];
+    else sites[key] = e.target.value === 'mock' ? { mode: 'mock', lat, lng, accuracy, name } : { mode: e.target.value };
+    scope = 'site';
+  });
   say('');
   await write({ sites }, `Updated the rule for ${key}.`);
 };
+$('scope').onchange = (e) => {
+  closeName();
+  say('');
+  reshow(() => { scope = e.target.value; });
+  render();
+};
 $('reload').onclick = async () => { await chrome.tabs.reload(tab.id); window.close(); };
 $('settings').onclick = () => chrome.runtime.openOptionsPage();
+$('check').onclick = () => chrome.tabs.create({ url: VERIFY_URL });
 
 // Search. Runs only when submitted: the service does not allow searching as you type.
 const lookUp = async (q) => {
@@ -352,7 +407,7 @@ const showMap = async () => {
     const { createMap } = await import('./map.js');
     map = createMap({
       container: $('map'),
-      place: config,
+      place: shown(),
       zoom: 12,
       data: SERVERS.tiles,
       pictures: servers.tiles === SERVERS.tiles ? '' : servers.tiles,
@@ -361,7 +416,7 @@ const showMap = async () => {
       onReady: () => { ready = true; $('map-loading').hidden = true; },
       onError: () => { if (!ready) failed('The map didn’t load.'); },
     });
-    map.set(config); // it may have changed while the map was loading
+    map.set(shown()); // it may have changed while the map was loading
   } catch {
     failed('This browser can’t show the map.');
   }

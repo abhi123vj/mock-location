@@ -13,6 +13,7 @@ CHOOSE A PLACE
 • Search for a city, country or address
 • Paste coordinates
 • Save places by name and switch between them
+• Export places and site rules to share or move them
 • Set the accuracy
 
 DECIDE SITE BY SITE
@@ -21,7 +22,7 @@ DECIDE SITE BY SITE
 • Give a site no location at all
 
 KNOW WHAT IS HAPPENING
-The popup tells you what the current tab really gets, including when the browser is blocking the site or the tab needs a reload. Sites still need your permission, just as they do without the extension.
+The popup tells you what the current tab really gets, including when the browser is blocking the site or the tab needs a reload. A test page shows what a site receives. Sites still need your permission, just as they do without the extension.
 
 PRIVATE
 No account, no analytics, no ads. Your places and settings stay on your device. The map comes from OpenFreeMap, which receives the map area you view. Place search uses OpenStreetMap, which receives your searches. Open source.

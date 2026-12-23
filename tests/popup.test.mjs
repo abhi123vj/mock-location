@@ -294,3 +294,69 @@ test('settings page: rules, default, services, clearing', async () => {
   await o.click('#clear');
   await until(async () => !('recent' in await t.get(['recent', 'searches'])), 'the history cleared');
 });
+
+test('a site with its own place: the popup shows it, and choosing changes only what is selected', async () => {
+  await t.set({ ...ON, saved: [], sites: {} });
+  const [a, b] = [await t.open('a'), await t.open('b')];
+  let popup = await t.popup(a);
+  assert.ok(!await popup.isVisible('#scope'));
+  await popup.selectOption('#site-mode', 'mock');
+  await popup.waitForSelector('#scope');
+  await search(popup, '10, 20');
+  await until(async () => await ask(a) === 10, 'the site to move');
+  assert.equal(await ask(b), PLACE.lat, 'other sites stay');
+  await until(async () => /set for a\.localhost\. Reload/.test(await text(popup, '#message')), 'the message');
+  await popup.close();
+
+  popup = await t.popup(a); // opened again, it starts with the site's own place
+  assert.equal(await popup.inputValue('#lat'), '10');
+  await popup.click('#save');
+  await popup.fill('#name', 'Mine');
+  await popup.click('#save-name');
+  await until(async () => (await t.get('sites')).sites['a.localhost'].name === 'Mine', 'the name');
+  await popup.locator('#scope [value=others]').click();
+  assert.equal(await popup.inputValue('#lat'), String(PLACE.lat));
+  await popup.locator('#map').click({ position: { x: 300, y: 60 } }); // the map moved too
+  const { lat } = await until(async () => { const { config } = await t.get('config'); return config.lat !== PLACE.lat && config; }, 'the click');
+  assert.ok(Math.abs(lat - PLACE.lat) < 0.2, `${lat}`);
+  assert.match(await text(popup, '#message'), /set for other sites/);
+  assert.deepEqual([await ask(a), await ask(b)], [10, lat]);
+  await popup.selectOption('#site-mode', '');
+  await until(async () => await ask(a) === lat, 'the rule removed');
+  assert.ok(!await popup.isVisible('#scope'));
+  await popup.selectOption('#site-mode', 'real');
+  await until(async () => (await t.get('sites')).sites['a.localhost']?.mode === 'real', 'the real rule');
+  await search(popup, '3, 4');
+  await until(async () => /still gets your real location/.test(await text(popup, '#message')), 'the warning');
+  await t.set({ sites: {} });
+  for (const p of [popup, a, b]) await p.close();
+});
+
+test('export and import: adds, replaces the same names, and refuses other files', async () => {
+  const o = t.admin;
+  const tower = { name: 'Tower', lat: 1, lng: 2, accuracy: 3 };
+  await t.set({ saved: [tower], sites: { 'a.com': { mode: 'real' } } });
+  await o.bringToFront();
+  const [download] = await Promise.all([o.waitForEvent('download'), o.click('#export')]);
+  const file = await download.path();
+  await t.set({ saved: [{ ...tower, lat: 9 }, { ...tower, name: 'Kept' }], sites: { 'b.com': { mode: 'block' } } });
+  await o.setInputFiles('#file', file);
+  await until(async () => /Imported 1 place and 1 site rule\. 1 rule let/.test(await text(o, '#message')), 'the import');
+  const { saved, sites } = await t.get(['saved', 'sites']);
+  assert.deepEqual(saved.map((p) => [p.name, p.lat]), [['Kept', 1], ['Tower', 1]]);
+  assert.deepEqual(sites, { 'a.com': { mode: 'real' }, 'b.com': { mode: 'block' } });
+  await o.setInputFiles('#file', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await until(async () => /Nothing was changed/.test(await text(o, '#message')), 'the refusal');
+  assert.equal((await t.get('saved')).saved.length, 2);
+  await t.set({ saved: [], sites: {} });
+});
+
+test('welcome page: steps are ticked when done', async () => {
+  await t.set(OFF);
+  const page = await t.ctx.newPage();
+  await page.goto(`chrome-extension://${t.id}/welcome.html`);
+  assert.equal(await page.locator('#choose.done').count(), 0);
+  await t.set(ON);
+  await page.waitForSelector('#choose.done');
+  await page.close();
+});

@@ -19,7 +19,7 @@ Pick a place on a map, and sites you allow to use your location get that place i
 ## Features
 
 - **Choose a place your way:** click the map, search by name, or paste coordinates.
-- **Save places** and switch between them.
+- **Save places**, switch between them, and export them to share or move to another browser.
 - **Set rules for each site:** its own place, your real location, or no location at all.
 - **See what the current tab really gets**, including when the browser blocks the site or the tab needs a reload.
 - **No account, analytics or ads.** Your places and settings stay on your device.
@@ -35,6 +35,8 @@ Made for Brave, Chrome, Edge and other Chromium browsers, version 119 or newer. 
 3. Click **Load unpacked** and choose the `extension` folder.
 4. Pin **Mock Location** to the toolbar.
 5. Reload any tabs that were already open.
+
+A welcome page opens the first time and walks you through choosing a place and testing it.
 
 The browser loads the extension from this folder, so don't move or delete it. To use it in private windows, open the extension's **Details** and turn on **Allow in Incognito** (or **Allow in Private**).
 
@@ -59,11 +61,15 @@ The menu at the bottom of the popup sets a rule for the site you are on:
 | Choice | The site gets |
 | --- | --- |
 | Same as other sites | Whatever sites without a rule get |
-| Always this place | The place chosen now, even if you choose another one later |
+| Its own place | A place of its own, starting with the one chosen now |
 | Real location | Your real location, if you allow it |
 | No location | Nothing, as if you had blocked it |
 
+When a site has its own place, two buttons above the map choose which place you see and change: the site's, or the one for **Other sites**.
+
 **Site rules and settings** lists every rule, and sets what sites without a rule get. To mock only a few sites, set that to your real location. All rules apply only while the main switch is on.
+
+Settings can also export saved places and site rules to a file, and import them. Custom map and search addresses are not in the file, because they can contain keys.
 
 The toolbar badge shows `ON`, `REAL` (this site gets your real location) or `NONE` (this site gets no location).
 
@@ -76,6 +82,10 @@ The browser still decides whether a site may use your location:
 - **You haven't decided:** the browser asks you, as usual. If you allow it, the site gets the chosen place. The permission is a normal one, so the site keeps it after you turn mocking off.
 
 ## Check that it works
+
+Click **Test it** in the popup. It opens the [test page](https://abhi123vj.github.io/mock-location/), which shows what a site gets. Compare the result with the popup.
+
+To run the page on your own computer instead:
 
 ```sh
 npm run verify
@@ -121,7 +131,7 @@ Search uses OpenStreetMap's free public server. If you publish or change this ex
 - Search is limited to **1 request a second for all users of the app together**, and searching as you type is forbidden. The extension searches only when you submit, waits a second between searches, and reuses recent results. That limits each user, not all users together.
 - Requests must identify the app. Browsers don't let the extension's pages do that by default, so these requests are currently **not identified**.
 
-For anything beyond personal or small-scale use, run your own proxy or use a commercial provider, and change `SERVERS` in `extension/settings.js`. Users can also change both in Settings, where the map takes the address of a picture-based service.
+For anything beyond personal or small-scale use, deploy the ready-made proxy in [search-proxy/](search-proxy/README.md) or use a commercial provider, and change `SERVERS` in `extension/settings.js`. Users can also change both in Settings, where the map takes the address of a picture-based service.
 
 ## Separate browser profile (optional, Linux)
 
@@ -145,7 +155,8 @@ The extension has no build step and no runtime dependencies beyond the bundled M
 | `settings.js` | Shared rules: what is stored, and which setting applies to which site. |
 | `popup.*`, `options.*` | The popup and the settings page. |
 | `theme.css` | Colours, spacing and controls shared by both. Dark first; light follows the system. |
-| `background.js` | Toolbar badge. |
+| `welcome.*` | The page that opens after installing. |
+| `background.js` | Toolbar badge, and opening the welcome page. |
 | `map.js` | The popup's map: its style, the pin and the accuracy circle. |
 | `icons/` | The logo at each size, drawn from `design/`. |
 | `vendor/` | MapLibre, which draws the map, and the licenses. |
@@ -167,9 +178,10 @@ The logo is `design/icon.svg`. `design/icon-small.svg` is a bolder version for 1
 ## Publish
 
 1. Settle the map and search services, as described above.
-2. Raise `version` in `extension/manifest.json`, and run `npm test`.
-3. Run `./build.sh` (needs `zip`). It writes `dist/mock-location-<version>.zip`.
-4. Upload the zip in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole). The texts are in [STORE.md](STORE.md), and the store also asks for [PRIVACY.md](PRIVACY.md) as a web page.
+2. Check that the [test page](https://abhi123vj.github.io/mock-location/) opens. `.github/workflows/pages.yml` publishes it once **Settings > Pages > Source** is set to **GitHub Actions**.
+3. Raise `version` in `extension/manifest.json`, and run `npm test`.
+4. Run `./build.sh` (needs `zip`). It writes `dist/mock-location-<version>.zip`.
+5. Upload the zip in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole). The texts are in [STORE.md](STORE.md), and the store also asks for [PRIVACY.md](PRIVACY.md) as a web page.
 
 ## Credits
 

@@ -43,6 +43,15 @@ h1 { flex: 1; margin: 0; font-size: var(--text-lg); font-weight: 600; }
 [aria-busy=true] > .spinner { display: block; position: absolute; top: 11px; left: 12px; width: 14px; height: 14px; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(1turn); } }
 
+/* Whose place is shown, joined to the map below it */
+#scope { display: flex; gap: 2px; min-width: 0; margin: 0 0 -4px; padding: 2px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+#scope label { position: relative; flex: 1 1 0; min-width: 0; padding: 1px var(--space-2); font-size: var(--text-sm); text-align: center; color: var(--muted); border-radius: 6px; cursor: pointer; }
+#scope span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#scope label:hover { color: var(--text); }
+#scope label:has(:checked) { font-weight: 600; color: var(--text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+#scope label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+#scope input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
 /* Map, with search results and messages laid over it so nothing below moves */
 #map-area { position: relative; flex: 0 1 220px; min-height: 130px; }
 #map { height: 100%; z-index: 0; font: inherit; background: var(--surface); border-radius: var(--radius-lg); }
@@ -70,7 +79,7 @@ h1 { flex: 1; margin: 0; font-size: var(--text-lg); font-weight: 600; }
 /* The bigger map: close to the 800x600 the browser allows. What isn't about finding a place steps aside. */
 body.big { width: 780px; height: 600px; }
 .big #map-area { flex: 1 1 0; }
-.big #coords, .big #site-area, .big #settings { display: none; }
+.big #coords, .big #site-area, .big footer { display: none; }
 .big #message { max-width: 360px; }
 .big #over:has(li) { right: auto; width: 360px; }
 
@@ -119,4 +128,6 @@ body.big { width: 780px; height: 600px; }
 #site-area { display: flex; align-items: center; gap: var(--space-2); padding-top: 10px; border-top: 1px solid var(--line); }
 #site-label { flex: 1; min-width: 0; }
 #site-mode { width: 178px; }
-#settings { align-self: flex-start; margin: -6px 0 -4px -8px; font-size: var(--text-sm); }
+footer { display: flex; justify-content: space-between; margin: -6px -8px -4px; }
+footer button { font-size: var(--text-sm); }
+@media (max-height: 540px) { body { gap: 8px; } }

@@ -1,0 +1,24 @@
+# Publishes verify/index.html, the page behind "Test it" in the extension.
+# Turn it on once: repository Settings > Pages > Source > GitHub Actions.
+name: Publish the test page
+on:
+  push:
+    branches: [new-logo]
+    paths: [verify/index.html, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir site && cp verify/index.html site/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - uses: actions/deploy-pages@v5

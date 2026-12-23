@@ -69,6 +69,11 @@ export async function start({ profile, extension = process.env.EXTENSION_PATH ||
   const id = new URL(worker.url()).host;
   const admin = await ctx.newPage(); // an extension page, to reach chrome.* even when the worker is stopped
   await admin.goto(`chrome-extension://${id}/options.html`);
+  // Installing opens the welcome page. Close it, so that it can't become the active tab later.
+  if (!profile) {
+    const welcome = await until(() => ctx.pages().find((p) => p.url().endsWith('/welcome.html')), 'the welcome page');
+    await welcome.close();
+  }
   const cdp = await ctx.browser()?.newBrowserCDPSession() ?? await ctx.newCDPSession(admin);
 
   const t = {

@@ -23,17 +23,25 @@
   <form id="add-site">
     <input id="site" placeholder="example.com" aria-label="Site" required>
     <select id="site-mode" aria-label="What this site gets">
-      <option value="mock">Always the place chosen now</option>
+      <option value="mock">Its own place: the one chosen now</option>
       <option value="real">Real location</option>
       <option value="block">No location</option>
     </select>
     <button class="primary">Add rule</button>
   </form>
-  <p>A rule for example.com also covers its subdomains, and frames inside its pages.</p>
+  <p>A rule for example.com also covers its subdomains, and frames inside its pages. To change a site’s own place, open the site and use the popup.</p>
 
   <h2>Saved places</h2>
   <ul id="saved" class="list"></ul>
   <p>Save a place from the popup.</p>
+
+  <h2>Move or share</h2>
+  <p>Save your places and site rules to a file, then open it in another browser. Importing adds to what is here, and replaces places and rules with the same name.</p>
+  <div class="row">
+    <button id="export">Export to a file</button>
+    <button id="import">Import from a file</button>
+    <input id="file" type="file" accept=".json,application/json" aria-label="File to import" hidden>
+  </div>
 
   <h2>History</h2>
   <p>Recent places and searches are kept on this device only.</p>

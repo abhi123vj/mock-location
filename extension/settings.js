@@ -15,6 +15,7 @@ globalThis.MockLoc = (() => {
     tiles: 'https://tiles.openfreemap.org/planet', // map data; a server set by the user gives pictures instead
     search: 'https://nominatim.openstreetmap.org/search',
   };
+  const VERIFY_URL = 'https://abhi123vj.github.io/mock-location/'; // verify/, published by .github/workflows/pages.yml
   const MODES = ['mock', 'real', 'block'];
   const isNumber = (n, min, max) => typeof n === 'number' && n >= min && n <= max;
   const validPlace = (p) => !!p && isNumber(p.lat, -90, 90) && isNumber(p.lng, -180, 180);
@@ -61,7 +62,32 @@ globalThis.MockLoc = (() => {
     return validPlace(place) ? place : { error: 'Those coordinates are out of range.' };
   };
 
+  // Saved places and site rules, as a file. Custom services are left out: their addresses can hold keys.
+  const writeBackup = ({ saved = [], sites = {} }) => JSON.stringify({ app: 'mock-location', version: 1, saved, sites }, null, 2);
+  // Keeps only what is valid and counts the rest. null: not one of our files.
+  const readBackup = (text) => {
+    let data;
+    try { data = JSON.parse(text); } catch { return null; }
+    if (data?.app !== 'mock-location' || data.version !== 1) return null;
+    let skipped = 0;
+    const clean = (p) => ({
+      lat: p.lat, lng: p.lng, accuracy: validAccuracy(p.accuracy) ? p.accuracy : DEFAULT_PLACE.accuracy,
+      name: typeof p.name === 'string' ? p.name.trim().slice(0, 300) : '',
+    });
+    const saved = new Map(); // the name is what tells saved places apart
+    for (const p of Array.isArray(data.saved) ? data.saved : []) {
+      if (validPlace(p) && clean(p).name) saved.set(clean(p).name, clean(p)); else skipped++;
+    }
+    const sites = [];
+    for (const [site, rule] of Object.entries(data.sites || {})) {
+      const key = siteKey(site);
+      if (!key || !MODES.includes(rule?.mode) || (rule.mode === 'mock' && !validPlace(rule))) skipped++;
+      else sites.push([key, rule.mode === 'mock' ? { mode: 'mock', ...clean(rule) } : { mode: rule.mode }]);
+    }
+    return { saved: [...saved.values()], sites: Object.fromEntries(sites), skipped };
+  };
+
   const label = (p) => p.name || `${p.lat}, ${p.lng}`;
 
-  return { DEFAULT_PLACE, SERVERS, MODES, validPlace, validAccuracy, siteKey, ruleFor, resolve, parseCoords, label };
+  return { DEFAULT_PLACE, SERVERS, VERIFY_URL, MODES, validPlace, validAccuracy, siteKey, ruleFor, resolve, parseCoords, writeBackup, readBackup, label };
 })();

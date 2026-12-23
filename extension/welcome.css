@@ -1,0 +1,10 @@
+/* Layout of the welcome page, on top of options.css. */
+ol { list-style: none; margin: 24px 0; padding: 0; counter-reset: step; }
+ol li { position: relative; padding: 0 0 20px 44px; counter-increment: step; }
+ol li::before { content: counter(step); position: absolute; left: 0; display: grid; place-items: center; width: 28px; height: 28px; font-weight: 600; border: 1px solid var(--line-strong); border-radius: 50%; }
+ol li.done::before { content: '✓' / 'Done'; color: var(--on-accent); background: var(--accent); border-color: transparent; }
+ol h2 { padding-top: 2px; border: 0; }
+ol p { margin: 0 0 10px; }
+ul { padding-left: 20px; color: var(--muted); }
+ul li { margin: 6px 0; }
+ul strong { color: var(--text); }

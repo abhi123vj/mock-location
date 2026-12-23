@@ -9,7 +9,7 @@ const ext = fileURLToPath(new URL('../extension', import.meta.url));
 const read = (name) => readFileSync(join(ext, name), 'utf8');
 const sandbox = vm.createContext({ URL });
 vm.runInContext(read('settings.js'), sandbox);
-const { parseCoords, resolve, ruleFor, siteKey } = sandbox.MockLoc;
+const { parseCoords, readBackup, resolve, ruleFor, siteKey, writeBackup } = sandbox.MockLoc;
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test('coordinates: accepted forms', () => {
@@ -56,6 +56,20 @@ test('resolve: damaged settings never mean the real location', () => {
   assert.equal(resolve({ config: { enabled: true, lat: 1, lng: 1, accuracy: 0 } }).accuracy, 20);
 });
 
+test('backup: comes back the same, and damaged or foreign files are handled', () => {
+  const data = {
+    saved: [{ name: 'Tower', lat: 1, lng: 2, accuracy: 3 }],
+    sites: { 'a.com': { mode: 'mock', lat: 5, lng: 6, accuracy: 7, name: 'X' }, 'b.com': { mode: 'real' } },
+  };
+  assert.deepEqual(plain(readBackup(writeBackup(data))), { ...data, skipped: 0 });
+  assert.ok(!writeBackup({ ...data, servers: { search: 'https://x/?key=secret' } }).includes('secret'));
+  for (const bad of ['', 'x', 'null', '[]', '{}', '{"app":"other","version":1}']) assert.equal(readBackup(bad), null, bad);
+  const odd = readBackup(JSON.stringify({ app: 'mock-location', version: 1,
+    saved: [null, { name: 'No place' }, { lat: 1, lng: 2 }, { name: 'Far', lat: 91, lng: 0 }],
+    sites: { 'a b': { mode: 'real' }, 'a.com': { mode: 'odd' }, 'b.com': { mode: 'mock' }, 'c.com': null, 'https://www.D.com/x': { mode: 'block', extra: 1 } } }));
+  assert.deepEqual(plain(odd), { saved: [], sites: { 'd.com': { mode: 'block' } }, skipped: 8 });
+});
+
 test('manifest: valid, minimal, and every file exists', () => {
   const m = JSON.parse(read('manifest.json'));
   assert.equal(m.manifest_version, 3);
@@ -73,7 +87,7 @@ test('manifest: valid, minimal, and every file exists', () => {
   }
 });
 test('pages: every local file they load exists', () => {
-  for (const page of ['popup.html', 'options.html']) {
+  for (const page of ['popup.html', 'options.html', 'welcome.html']) {
     for (const [, f] of read(page).matchAll(/(?:src|href)="([\w./-]+)"/g)) assert.ok(existsSync(join(ext, f)), f);
   }
 });

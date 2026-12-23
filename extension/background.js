@@ -12,7 +12,10 @@ const refresh = async () => {
         : `Mock Location: ${MockLoc.label(config)}`,
   });
 };
-chrome.runtime.onInstalled.addListener(refresh);
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  refresh();
+  if (reason === 'install') chrome.tabs.create({ url: 'welcome.html' });
+});
 chrome.runtime.onStartup.addListener(refresh);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && (changes.config || changes.defaultMode)) refresh();

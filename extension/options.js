@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const { DEFAULT_PLACE, SERVERS, siteKey, validPlace, label } = MockLoc;
+const { DEFAULT_PLACE, SERVERS, siteKey, validPlace, writeBackup, readBackup, label } = MockLoc;
 const store = chrome.storage.local;
 const say = (text) => { $('message').textContent = text; };
 
@@ -47,6 +47,30 @@ $('add-site').onsubmit = async (e) => {
   await store.set({ sites: { ...sites, [key]: mode === 'mock' ? { mode, lat, lng, accuracy, name } : { mode } } });
   $('site').value = '';
   say(`Added a rule for ${key}.`);
+};
+$('export').onclick = async () => {
+  const url = URL.createObjectURL(new Blob([writeBackup(await store.get(['saved', 'sites']))], { type: 'application/json' }));
+  Object.assign(document.createElement('a'), { href: url, download: 'mock-location-places.json' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+const count = (n, what) => `${n} ${what}${n === 1 ? '' : 's'}`;
+$('import').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const [file] = $('file').files;
+  if (!file) return;
+  try {
+    const got = readBackup(await file.text());
+    if (!got) { say('That isn’t a file exported from Mock Location. Nothing was changed.'); return; }
+    const { saved = [], sites = {} } = await store.get(['saved', 'sites']);
+    const names = new Set(got.saved.map((p) => p.name));
+    await store.set({ saved: [...saved.filter((p) => !names.has(p.name)), ...got.saved], sites: { ...sites, ...got.sites } });
+    const real = Object.values(got.sites).filter((r) => r.mode === 'real').length;
+    say([`Imported ${count(got.saved.length, 'place')} and ${count(Object.keys(got.sites).length, 'site rule')}.`,
+      real && `${count(real, 'rule')} let a site have your real location.`,
+      got.skipped && `Skipped ${count(got.skipped, 'damaged entry').replace('entrys', 'entries')}.`].filter(Boolean).join(' '));
+  } catch {
+    say('Couldn’t import that file. Nothing was changed.');
+  } finally { $('file').value = ''; } // so the same file can be chosen again
 };
 $('clear').onclick = async () => {
   await store.remove(['recent', 'searches']);
