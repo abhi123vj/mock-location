@@ -3,7 +3,7 @@
 name: Publish the test page
 on:
   push:
-    branches: [new-logo]
+    branches: [main]
     paths: [verify/index.html, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
