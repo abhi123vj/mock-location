@@ -7,6 +7,10 @@
 **A browser extension that lets you choose the location websites see.**<br>
 Pick a place on a map, and sites you allow to use your location get that place instead of the real one.
 
+[![CI](https://github.com/abhi123vj/mock-location/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/abhi123vj/mock-location/actions/workflows/ci.yml)
+
+**[Download the latest version](https://github.com/abhi123vj/mock-location/releases/latest)**
+
 [Install](#install) · [Use](#use) · [Limits](#limits) · [Troubleshooting](#troubleshooting) · [Privacy](PRIVACY.md) · [Development](#development)
 
 <picture>
@@ -30,15 +34,16 @@ Made for Brave, Chrome, Edge and other Chromium browsers, version 119 or newer. 
 
 ## Install
 
-1. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`).
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension` folder.
-4. Pin **Mock Location** to the toolbar.
-5. Reload any tabs that were already open.
+1. Download the zip from the [latest release](https://github.com/abhi123vj/mock-location/releases/latest) and unzip it into a folder you will keep.
+2. Open `brave://extensions` (or `chrome://extensions`, `edge://extensions`).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and choose that folder. If you cloned this repository, choose its `extension` folder.
+5. Pin **Mock Location** to the toolbar.
+6. Reload any tabs that were already open.
 
 A welcome page opens the first time and walks you through choosing a place and testing it.
 
-The browser loads the extension from this folder, so don't move or delete it. To use it in private windows, open the extension's **Details** and turn on **Allow in Incognito** (or **Allow in Private**).
+The browser loads the extension from this folder, so don't move or delete it. It doesn't update by itself: to update, replace the folder's contents with the new version, then click the reload icon on the extensions page. To use it in private windows, open the extension's **Details** and turn on **Allow in Incognito** (or **Allow in Private**).
 
 ## Use
 
@@ -184,6 +189,10 @@ The logo is `design/icon.svg`. `design/icon-small.svg` is a bolder version for 1
 3. Raise `version` in `extension/manifest.json`, and push it.
 4. Push a tag with the same number, such as `v1.2.0`. `.github/workflows/release.yml` runs the tests, then publishes a GitHub release with `mock-location-<version>.zip`. To build the zip yourself, run `./build.sh` (needs `zip`).
 5. Upload the zip in the [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole). The texts are in [STORE.md](STORE.md), and the store also asks for [PRIVACY.md](PRIVACY.md) as a web page.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems and location leaks privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Credits
 

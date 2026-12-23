@@ -1,0 +1,48 @@
+name: Something doesn't work
+description: A site gets the wrong location, or part of the extension fails
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check [Troubleshooting](https://github.com/abhi123vj/mock-location#troubleshooting) first. Sites can also estimate where you are from your IP address, which this extension doesn't change.
+
+        This report is public. **Don't include your real location**, in text or in screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it
+      placeholder: |
+        1. Open …
+        2. Choose …
+    validations: { required: true }
+  - type: input
+    id: site
+    attributes:
+      label: Site
+      description: If it happens on one site only
+      placeholder: example.com
+  - type: input
+    id: status
+    attributes:
+      label: What does the line under the popup's title say?
+      placeholder: Active. example.com gets the chosen place.
+    validations: { required: true }
+  - type: dropdown
+    id: test
+    attributes:
+      label: Does "Test it" in the popup show the place you chose?
+      options: ["Yes", "No, it shows another place", "No, it shows no location", "I couldn't open it"]
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Extension version, browser and its version, and operating system
+      placeholder: Mock Location 1.2.0, Brave 158, Windows 11
+    validations: { required: true }
